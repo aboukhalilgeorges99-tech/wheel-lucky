@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucky Wheel - Final Accuracy Fix</title>
+    <style>
+        body { display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f1f2f6; font-family: sans-serif; }
+        .container { text-align: center; position: relative; }
+        .pointer {
+            width: 0; height: 0; 
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 30px solid #2f3542;
+            position: absolute;
+            top: -15px; left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+        canvas { border-radius: 50%; box-shadow: 0 10px 40px rgba(0,0,0,0.2); border: 8px solid #2f3542; }
+        button { padding: 15px 50px; font-size: 22px; font-weight: bold; cursor: pointer; background: #2ed573; color: white; border: none; border-radius: 50px; margin-top: 30px; box-shadow: 0 6px 0 #26af5e; }
+        button:active { transform: translateY(4px); box-shadow: none; }
+        button:disabled { background: #bdc3c7; box-shadow: none; }
+        #result { margin-top: 25px; color: #2f3542; font-size: 24px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="400" height="400"></canvas>
+    <br>
+    <button id="spinBtn">SPIN NOW!</button>
+    <h2 id="result">Jarreb 7azzak!</h2>
+</div>
+
+<script>
+    const options = ["Airpods", "Smart watch", "Protection", "Cover", "Phone holder", "Spin again", "Discount 10%", "Charge cable", "Power bank 10k", "Headphone"];
+    const colors = ["#f1c40f", "#e67e22", "#e74c3c", "#9b59b6", "#3498db", "#2ecc71", "#1abc9c", "#16a085", "#273c75", "#f39c12"];
+    
+    // Weighted list for rare Airpods
+    const riggedOptions = ["Protection", "Protection", "Cover", "Cover", "Phone holder", "Spin again", "Discount 10%", "Charge cable", "Airpods"];
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const spinBtn = document.getElementById("spinBtn");
+    const resultText = document.getElementById("result");
+
+    const numSlices = options.length;
+    const sliceDeg = 360 / numSlices;
+    let currentRotation = 0;
+
+    function drawWheel(rotationDeg) {
+        ctx.clearRect(0, 0, 400, 400);
+        ctx.save();
+        ctx.translate(200, 200);
+        ctx.rotate((rotationDeg * Math.PI) / 180);
+        ctx.translate(-200, -200);
+
+        for (let i = 0; i < numSlices; i++) {
+            const angle = (i * sliceDeg * Math.PI) / 180;
+            ctx.fillStyle = colors[i];
+            ctx.beginPath();
+            ctx.moveTo(200, 200);
+            ctx.arc(200, 200, 190, angle, angle + (sliceDeg * Math.PI / 180));
+            ctx.lineTo(200, 200);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(255,255,255,0.3)";
+            ctx.stroke();
+
+            // Labels
+            ctx.save();
+            ctx.translate(200, 200);
+            ctx.rotate(angle + (sliceDeg * Math.PI / 360));
+            ctx.fillStyle = "white";
+            ctx.font = "bold 13px Arial";
+            ctx.textAlign = "right";
+            ctx.fillText(options[i], 175, 5);
+            ctx.restore();
+        }
+        ctx.restore();
+
+        // Logo
+        ctx.beginPath();
+        ctx.arc(200, 200, 40, 0, Math.PI * 2);
+        ctx.fillStyle = "#2f3542";
+        ctx.fill();
+        ctx.fillStyle = "white";
+        ctx.textAlign = "center";
+        ctx.font = "bold 11px Arial";
+        ctx.fillText("LUCKY", 200, 195);
+        ctx.fillText("SHOP", 200, 215);
+    }
+
+    spinBtn.onclick = () => {
+        if (spinBtn.disabled) return;
+        spinBtn.disabled = true;
+        resultText.innerText = "Yalla...";
+
+        const winnerName = riggedOptions[Math.floor(Math.random() * riggedOptions.length)];
+        const winnerIndex = options.indexOf(winnerName);
+
+        // Logic Fix:
+        // -90 to start from top
+        // -(winnerIndex * sliceDeg) to move to the specific slice
+        // -(sliceDeg / 2) to land in the center of the slice
+        const extraSpins = 360 * 6;
+        const targetEndPos = (360 - (winnerIndex * sliceDeg)) - (sliceDeg / 2) - 90;
+        const targetRotation = currentRotation + extraSpins + (targetEndPos - (currentRotation % 360));
+
+        let start = null;
+        const duration = 5000;
+        const startRotation = currentRotation;
+
+        function animate(timestamp) {
+            if (!start) start = timestamp;
+            const elapsed = timestamp - start;
+            const progress = Math.min(elapsed / duration, 1);
+            const ease = 1 - Math.pow(1 - progress, 3);
+            
+            currentRotation = startRotation + (targetRotation - startRotation) * ease;
+            drawWheel(currentRotation);
+
+            if (progress < 1) {
+                requestAnimationFrame(animate);
+            } else {
+                spinBtn.disabled = false;
+                resultText.innerText = "Mabrouk! Rbe7et: " + winnerName;
+            }
+        }
+        requestAnimationFrame(animate);
+    };
+
+    // Initial state: Airpods at the top
+    currentRotation = -90 - (sliceDeg / 2);
+    drawWheel(currentRotation);
+</script>
+</body>
+</html>
